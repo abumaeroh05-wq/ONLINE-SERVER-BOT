@@ -1,31 +1,63 @@
+
+import os
 import nextcord
 from nextcord.ext import commands
-import base64, codecs
-import os
-import urllib.request
+
+TOKEN = os.getenv("DISCORD_TOKEN")
+
+BotSever1 = 1570612929131184141
+BotSever2 = 1570612930326696051
 
 intents = nextcord.Intents.default()
-intents.message_content = True
 intents.voice_states = True
-intents.all()
 
-bot = commands.Bot(command_prefix='!', help_command=None, intents=intents)
+bot = commands.Bot(
+    command_prefix="!",
+    help_command=None,
+    intents=intents
+)
 
-BotSever1 = 1570612929131184141  # ไอดี เซิฟเวอร์ดิสคอส
-BotSever2 = 1570612930326696051  # ไอดี ห้องที่จะให้บอทลง
 
 @bot.event
 async def on_ready():
-    await bot.change_presence(activity=nextcord.Streaming(
-        name="Phakaphop", url="https://www.twitch.tv/phakaphpop"))
-    vc = nextcord.utils.get(bot.get_guild(BotSever1).channels, id=BotSever2)
-    await vc.guild.change_voice_state(channel=vc, self_mute=False, self_deaf=True)
-    print('Bot is ready.')
+    print(f"Bot is ready: {bot.user}")
+
+    await bot.change_presence(
+        activity=nextcord.Streaming(
+            name="Phakaphop",
+            url="https://www.twitch.tv/phakaphpop"
+        )
+    )
+
+    guild = bot.get_guild(BotSever1)
+
+    if guild is None:
+        print("ไม่พบเซิร์ฟเวอร์")
+        return
+
+    channel = guild.get_channel(BotSever2)
+
+    if channel is None:
+        print("ไม่พบห้องเสียง")
+        return
+
+    if guild.voice_client is None:
+        await channel.connect(self_deaf=True)
+        print("Connected to voice channel!")
+    else:
+        print("Already connected to voice channel.")
+
 
 @bot.event
 async def on_voice_state_update(member, before, after):
-   
-    if after.channel and after.self_stream:
-        print(f'{member.name} is in {after.channel.name} and started speaking.')
+    if after.channel and after.self_stream and not before.self_stream:
+        print(
+            f"{member.name} started streaming "
+            f"in {after.channel.name}"
+        )
 
-bot.run("MTU3MTA3OTc5ODU0ODA3NDQ5Ng.Gd81kz.R7iqZqE1xSdBP3zVE1ROTeJoTGL8uN7xlgdkWs")
+
+if not TOKEN:
+    raise RuntimeError("DISCORD_TOKEN is missing!")
+
+bot.run(TOKEN)
