@@ -1,1 +1,4 @@
+
 nextcord
+PyNaCl
+
